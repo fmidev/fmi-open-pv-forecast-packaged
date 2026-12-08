@@ -27,6 +27,10 @@ k6 = 0.000005
 min_efficiency = 0.5
 max_efficiency = 1.0
 
+T_diff_efficiency = -0.004
+
+output_model = "huld"
+
 
 def print_full(x: pandas.DataFrame):
     """
@@ -68,15 +72,49 @@ def add_output_to_df(df: pandas.DataFrame) -> pandas.DataFrame:
     # this line makes sure the output estimation is not called when per w² radiation is below 0.1W. If the radiation is
     # this low, the system would not produce any power and values of 0.0 cause issues as the output model contains
     # logarithms
-    df['output'] = df.apply(
-        lambda row: 0.0 if row['poa_ref_cor'] < 0.1
-        else __estimate_output(row['poa_ref_cor'], row['module_temp']),
-        axis=1)
+
+    if output_model == "huld":
+        df['output'] = df.apply(
+            lambda row: 0.0 if row['poa_ref_cor'] < 0.1
+            else __estimate_output(row['poa_ref_cor'], row['module_temp']),
+            axis=1)
+    elif output_model == "simplified huld":
+        df['output'] = df.apply(
+            lambda row: 0.0 if row['poa_ref_cor'] < 0.1
+            else __estimate_output_simple_huld(row['poa_ref_cor'], row['module_temp']),
+            axis=1)
+
+
+
 
     # filling nans
     df['output'] = df['output'].fillna(0.0)
 
     return df
+
+
+def __estimate_output_simple_huld(absorbed_radiation: float, panel_temp: float):
+    nrad = absorbed_radiation / 1000.0
+    Tdiff = panel_temp - 25
+    rated_p = rated_power * 1000.0
+    base = 1
+
+    part_k1 = k1 * numpy.log(nrad)
+    part_k2 = k2 * (numpy.log(nrad) ** 2)
+
+    temperature_part = T_diff_efficiency * Tdiff
+
+    efficiency = base + part_k1 + part_k2 + temperature_part
+    efficiency = numpy.maximum(efficiency, min_efficiency)
+    efficiency = numpy.minimum(efficiency, max_efficiency)
+    # huld efficiencies can be negative, fixing that here
+
+    # print(absorbed_radiation)
+    # print("efficiency:" + str(efficiency))
+
+    output = rated_p * nrad * efficiency
+
+    return output
 
 
 def __estimate_output(absorbed_radiation: float, panel_temp: float) -> numpy.floating:
@@ -129,11 +167,10 @@ def __estimate_output(absorbed_radiation: float, panel_temp: float) -> numpy.flo
 
     part_k1 = k1 * numpy.log(nrad)
     part_k2 = k2 * (numpy.log(nrad) ** 2)
-    part_k3k4k5 = Tdiff * (k3 + k4 * numpy.log(nrad) + k5 * (numpy.log(nrad) ** 2))
-    # T*(-0.004681+0.000148*log(x) + 0.000169*log(x)²)
-    part_k6 = k6 * (Tdiff ** 2)
 
-    efficiency = base + part_k1 + part_k2 + part_k3k4k5 + part_k6
+    temperature_part = Tdiff * (k3 + k4 * numpy.log(nrad) + k5 * (numpy.log(nrad) ** 2))+ k6 * (Tdiff ** 2)
+
+    efficiency = base + part_k1 + part_k2 + temperature_part
     efficiency = numpy.maximum(efficiency, min_efficiency)
     efficiency = numpy.minimum(efficiency, max_efficiency)
     # huld efficiencies can be negative, fixing that here

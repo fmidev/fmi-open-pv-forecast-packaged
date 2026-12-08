@@ -318,6 +318,23 @@ def set_snow_sliding(snow_on):
     global snow_slide_modeling
     snow_slide_modeling = snow_on
 
+def set_output_model(model_name: str):
+
+    model_name = model_name.lower()
+
+    if model_name == "huld":
+        output_estimator.model_name = model_name
+
+    elif model_name == "simplified huld":
+        output_estimator.output_model = model_name
+
+    else:
+        raise ValueError(f"Unknown model name: {model_name}, Models supported: \"huld\", \"simplified huld\"")
+
+def set_simplified_huld_temp_coefficient(temp_coefficient: float):
+    output_estimator.T_diff_efficiency = temp_coefficient
+
+
 def set_panel_reflectivity_model_constant(new_reflectivity_value : float):
     """
     Sets panel reflectivity constant used by martin&ruiz 2001 model. Reflectivity

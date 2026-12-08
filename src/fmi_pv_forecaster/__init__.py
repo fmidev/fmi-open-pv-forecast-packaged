@@ -24,12 +24,14 @@ from .pv_forecaster import set_extended_output
 from .pv_forecaster import set_location
 from .pv_forecaster import set_snow_sliding
 from .pv_forecaster import set_bifacial
+from .pv_forecaster import set_output_model
 # optional system parameters
 from .pv_forecaster import set_module_elevation
 from .pv_forecaster import set_nominal_power_kw
 from .pv_forecaster import set_panel_reflectivity_model_constant
 from .pv_forecaster import set_panel_temperature_model_constants
 from .pv_forecaster import set_output_model_constants
+from .pv_forecaster import set_simplified_huld_temp_coefficient
 
 
 __all__ = [
@@ -41,6 +43,7 @@ __all__ = [
     # optional system parameters
     "set_module_elevation",
     "set_relative_bifacial_backside_efficiency",
+    "set_simplified_huld_temp_coefficient",
 
     # model value adjustments
     "set_panel_reflectivity_model_constant",
@@ -65,6 +68,7 @@ __all__ = [
     "set_cache",
     "set_snow_sliding",
     "set_bifacial",
+    "set_output_model",
 
     # external usage
     "process_radiation_df",
