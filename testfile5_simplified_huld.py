@@ -1,5 +1,6 @@
 import datetime
 
+import numpy
 import pandas as pd
 from matplotlib import pyplot as plt
 
@@ -16,6 +17,51 @@ pvfc.set_extended_output(True)
 
 pvfc.set_snow_sliding(True)
 
+pvfc.set_default_air_temp(40)
+
+# huld constants
+k1 = -0.017162
+k2 = -0.040289
+k3 = -0.004681
+k4 = 0.000148
+k5 = 0.000169
+k6 = 0.000005
+
+# efficiency limits
+min_efficiency = 0.5
+max_efficiency = 1.0
+
+T_diff_efficiency = -0.004
+
+def __estimate_output_simple_huld(absorbed_radiation: float, panel_temp: float):
+    nrad = absorbed_radiation / 1000.0
+    Tdiff = panel_temp - 25
+    base = 1
+
+    part_k1 = k1 * numpy.log(nrad)
+    part_k2 = k2 * (numpy.log(nrad) ** 2)
+
+    temperature_part = T_diff_efficiency * Tdiff
+
+    efficiency = base + part_k1 + part_k2 + temperature_part
+
+    return efficiency
+
+
+def __estimate_output(absorbed_radiation: float, panel_temp: float) -> numpy.floating:
+    nrad = absorbed_radiation / 1000.0
+    Tdiff = panel_temp - 25
+    base = 1
+
+    part_k1 = k1 * numpy.log(nrad)
+    part_k2 = k2 * (numpy.log(nrad) ** 2)
+
+    temperature_part = Tdiff * (k3 + k4 * numpy.log(nrad) + k5 * (numpy.log(nrad) ** 2))+ k6 * (Tdiff ** 2)
+
+    efficiency = base + part_k1 + part_k2 + temperature_part
+    # huld efficiencies can be negative, fixing that here
+
+    return efficiency
 
 
 
